@@ -2,6 +2,7 @@ package com.clarklaunch.app
 
 import android.content.Context
 import android.util.Base64
+import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
@@ -39,18 +40,20 @@ object AppLockSecurity {
         return try {
             val salt = Base64.decode(saltText, Base64.NO_WRAP)
             val expected = Base64.decode(hashText, Base64.NO_WRAP)
-            derive(pin, salt).contentEquals(expected)
+            MessageDigest.isEqual(derive(pin, salt), expected)
         } catch (_: Exception) {
             false
         }
     }
 
     private fun derive(pin: String, salt: ByteArray): ByteArray {
-        val spec = PBEKeySpec(pin.toCharArray(), salt, ITERATIONS, KEY_LENGTH)
+        val pinChars = pin.toCharArray()
+        val spec = PBEKeySpec(pinChars, salt, ITERATIONS, KEY_LENGTH)
         return try {
             SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
         } finally {
             spec.clearPassword()
+            pinChars.fill('\u0000')
         }
     }
 }
